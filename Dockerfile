@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     git \
+    gosu \
     openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
@@ -22,7 +23,14 @@ RUN test -n "${VERSION}" || (echo "VERSION build-arg is required" && exit 1) \
     && ln -sf /opt/orca/bin/orca-ide /usr/local/bin/orca-ide \
     && ln -sf /opt/orca/bin/orca-ide /usr/local/bin/orca
 
+RUN mkdir -p /home/ubuntu/.orca /home/ubuntu/.config /workspace \
+    && chown -R ubuntu:ubuntu /home/ubuntu /workspace
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ENV HOME=/home/ubuntu
 WORKDIR /workspace
 
-ENTRYPOINT ["orca-ide"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["serve"]
