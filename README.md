@@ -39,6 +39,6 @@ volumes:
 
 ## 自動化機制
 
-- **排程檢查**：GitHub Actions 每 2 小時檢查一次 `stablyai/orca` 是否有新的 Stable Release（排除 `prerelease`、`draft`、`android-*` 等非伺服器版本）。
+- **排程檢查**：GitHub Actions 每 12 小時檢查一次 `stablyai/orca` 是否有新的 Stable Release（排除 `prerelease`、`draft`、`android-*` 等非伺服器版本）。
 - **版本紀錄**：每次成功建置後會同步建立對應的 Git Tag（如 `v1.4.323`）作為已同步紀錄，並推送 `latest`、`stable` 與版號三個映像檔 tag。
 - **空間清理**：每次建置完成後自動清理超過 30 天的舊版號 tag（`v*`）與 untagged 映像檔（永久保留 `latest` 與 `stable`）。
