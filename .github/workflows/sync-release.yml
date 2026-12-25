@@ -102,7 +102,6 @@ jobs:
             VERSION=${{ needs.check-upstream.outputs.version }}
           tags: |
             ${{ needs.check-upstream.outputs.image_name }}:latest
-            ${{ needs.check-upstream.outputs.image_name }}:stable
             ${{ needs.check-upstream.outputs.image_name }}:${{ needs.check-upstream.outputs.version }}
 
       - name: Record synced version tag
@@ -120,6 +119,6 @@ jobs:
         with:
           package: orca-server
           delete-tags: v*
-          exclude-tags: latest,stable
+          exclude-tags: latest
           delete-untagged: true
           older-than: 30 days
