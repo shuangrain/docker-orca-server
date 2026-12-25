@@ -46,11 +46,10 @@ services:
       # - "100.x.x.x"
     environment:
       - TZ=Asia/Taipei
-      # 非 root 執行，預設為 UID/GID 1000（ubuntu）；若主機帳號不同可自行調整
-      # - PUID=1000
-      # - PGID=1000
       # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       # - OPENAI_API_KEY=${OPENAI_API_KEY}
+    # 預設以容器內 ubuntu (UID/GID 1000) 執行；若主機帳號 UID/GID 不同（例如 Synology NAS），可取消以下註解並先設好掛載目錄權限：
+    # user: "1026:100"
     volumes:
       - orca-data:/home/ubuntu/.orca
       - orca-config:/home/ubuntu/.config
