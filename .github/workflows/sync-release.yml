@@ -103,6 +103,7 @@ jobs:
           tags: |
             ${{ needs.check-upstream.outputs.image_name }}:latest
             ${{ needs.check-upstream.outputs.image_name }}:stable
+            ${{ needs.check-upstream.outputs.image_name }}:${{ needs.check-upstream.outputs.version }}
 
       - name: Record synced version tag
         run: |
@@ -114,9 +115,11 @@ jobs:
             git push origin "$TAG"
           fi
 
-      - name: Cleanup untagged images older than 30 days
+      - name: Cleanup images older than 30 days
         uses: dataaxiom/ghcr-cleanup-action@v1
         with:
           package: orca-server
+          delete-tags: v*
+          exclude-tags: latest,stable
           delete-untagged: true
           older-than: 30 days
