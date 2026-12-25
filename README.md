@@ -16,9 +16,14 @@
 docker run -d \
   --name orca-server \
   --restart unless-stopped \
+  --init \
+  -p 6768:6768 \
+  -e TZ=Asia/Taipei \
   -v orca-data:/root/.orca \
+  -v orca-config:/root/.config \
   -v /path/to/your/repos:/workspace \
-  ghcr.io/shuangrain/orca-server:stable
+  ghcr.io/shuangrain/orca-server:stable \
+  serve --port 6768
 ```
 
 ### Docker Compose
@@ -29,12 +34,37 @@ services:
     image: ghcr.io/shuangrain/orca-server:stable
     container_name: orca-server
     restart: unless-stopped
+    init: true
+    ports:
+      - "6768:6768"
+    command:
+      - serve
+      - --port
+      - "6768"
+      # 若從其他裝置連線，請填入你的主機 IP、Tailscale IP 或網域
+      # - --pairing-address
+      # - "100.x.x.x"
+    environment:
+      - TZ=Asia/Taipei
+      # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
     volumes:
       - orca-data:/root/.orca
+      - orca-config:/root/.config
       - ./workspace:/workspace
+      # 如需在容器內拉推私有 Git repo，可取消以下註解：
+      # - ~/.gitconfig:/root/.gitconfig:ro
+      # - ~/.ssh:/root/.ssh:ro
 
 volumes:
   orca-data:
+  orca-config:
+```
+
+啟動後可透過以下指令查看服務狀態與配對資訊：
+
+```bash
+docker logs -f orca-server
 ```
 
 ## 自動化機制
