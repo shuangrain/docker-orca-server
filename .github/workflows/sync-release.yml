@@ -1,0 +1,122 @@
+name: Sync Orca Server Docker Image
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '手動指定版本（例如 v1.4.323，留空則自動追蹤最新 Stable）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: sync-orca-server
+  cancel-in-progress: false
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      version: ${{ steps.check.outputs.version }}
+      image_name: ${{ steps.check.outputs.image_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check latest stable release from stablyai/orca
+        id: check
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+
+          OWNER_LOWER=$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')
+          echo "image_name=ghcr.io/${OWNER_LOWER}/orca-server" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$INPUT_VERSION" ]; then
+            TARGET_TAG="$INPUT_VERSION"
+          else
+            TARGET_TAG=$(curl -fsSL "https://api.github.com/repos/stablyai/orca/releases?per_page=20" | jq -r '
+              [ .[]
+                | select(.draft == false and .prerelease == false)
+                | select(.tag_name | test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+                | select(
+                    (.assets | any(.name == "orca-server-linux-x64.tar.gz"))
+                    and (.assets | any(.name == "orca-server-linux-arm64.tar.gz"))
+                  )
+              ][0].tag_name // empty
+            ')
+          fi
+
+          if [ -z "$TARGET_TAG" ]; then
+            echo "找不到符合條件的 Stable Release"
+            exit 1
+          fi
+
+          echo "上游最新 Stable 版本: $TARGET_TAG"
+
+          if [ -z "$INPUT_VERSION" ] && git rev-parse -q --verify "refs/tags/$TARGET_TAG" >/dev/null; then
+            echo "此版本已建置過，略過。"
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "發現新版本，準備建置 $TARGET_TAG"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "version=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-and-push:
+    needs: check-upstream
+    if: needs.check-upstream.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=${{ needs.check-upstream.outputs.version }}
+          tags: |
+            ${{ needs.check-upstream.outputs.image_name }}:latest
+            ${{ needs.check-upstream.outputs.image_name }}:stable
+
+      - name: Record synced version tag
+        run: |
+          TAG="${{ needs.check-upstream.outputs.version }}"
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+
+      - name: Cleanup untagged images older than 30 days
+        uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          package: orca-server
+          delete-untagged: true
+          older-than: 30 days
