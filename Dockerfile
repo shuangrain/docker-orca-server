@@ -22,11 +22,7 @@ RUN test -n "${VERSION}" || (echo "VERSION build-arg is required" && exit 1) \
     && ln -sf /opt/orca/bin/orca-ide /usr/local/bin/orca-ide \
     && ln -sf /opt/orca/bin/orca-ide /usr/local/bin/orca
 
-RUN mkdir -p /home/ubuntu/.orca /home/ubuntu/.config /workspace \
-    && chown -R ubuntu:ubuntu /home/ubuntu /workspace
-
-ENV HOME=/home/ubuntu
-USER ubuntu
+ENV PATH="/root/.local/bin:${PATH}"
 WORKDIR /workspace
 
 ENTRYPOINT ["orca-ide"]

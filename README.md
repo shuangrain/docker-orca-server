@@ -18,8 +18,8 @@ docker run -d \
   --init \
   -p 6768:6768 \
   -e TZ=Asia/Taipei \
-  -v orca-data:/home/ubuntu/.orca \
-  -v orca-config:/home/ubuntu/.config \
+  -v orca-data:/root/.orca \
+  -v orca-config:/root/.config \
   -v /path/to/your/repos:/workspace \
   ghcr.io/shuangrain/orca-server:latest \
   serve --port 6768
@@ -47,15 +47,13 @@ services:
       - TZ=Asia/Taipei
       # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       # - OPENAI_API_KEY=${OPENAI_API_KEY}
-    # 預設以容器內 ubuntu (UID/GID 1000) 執行；若主機帳號 UID/GID 不同（例如 Synology NAS），可取消以下註解並先設好掛載目錄權限：
-    # user: "1026:100"
     volumes:
-      - orca-data:/home/ubuntu/.orca
-      - orca-config:/home/ubuntu/.config
+      - orca-data:/root/.orca
+      - orca-config:/root/.config
       - ./workspace:/workspace
       # 如需在容器內拉推私有 Git repo，可取消以下註解：
-      # - ~/.gitconfig:/home/ubuntu/.gitconfig:ro
-      # - ~/.ssh:/home/ubuntu/.ssh:ro
+      # - ~/.gitconfig:/root/.gitconfig:ro
+      # - ~/.ssh:/root/.ssh:ro
 
 volumes:
   orca-data:
